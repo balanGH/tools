@@ -1,194 +1,69 @@
----
-
 # 🖥️ Remote Access Tools
 
-A collection of **Python-based remote desktop tools** built with Flask, allowing remote screen sharing, mouse and keyboard control, screenshot capture, and screen recording — all through a web browser.
+View and control this PC's screen from a browser on another device on the same network.
 
----
+| Script | What it does | Port |
+|--------|--------------|------|
+| `remote-access (mouse+keyboard).py` | live screen + mouse + keyboard + scroll | 5000 |
+| `remote-mouse_control.py` | live screen + mouse + scroll | 5000 |
+| `screen_mirroring.py` | view only, plus screenshot and recording (.mp4) | 8000 |
 
-## ⚙️ Features
+All three use the shared code in `remote_core.py`.
 
-* **Live Screen Mirroring**: View the host's screen in real-time via browser.
-* **Mouse Control**: Remotely move and click the mouse.
-* **Keyboard Input**: Type and send key presses from the browser.
-* **Screenshot Capture**: Take and download current screen snapshots.
-* **Screen Recording**: Record and download screen activity as video.
-
----
-
-## 📁 Project Structure
-
-```plaintext
-remote_access_tools/
-├── remote-access (mouse+keyboard).py   # Full remote control (screen + mouse + keyboard)
-├── remote-mouse_control.py             # Screen mirroring + mouse control
-├── screen_mirroring.py                 # Screen mirroring + screenshot + recording
-└── README.md                           # This documentation
-````
-
----
-
-## 🚀 Getting Started
-
-### 1. Clone the Repository
+## Setup
 
 ```bash
-git clone https://github.com/balanGH/media-tools.git
-cd remote-access-tools
+pip install Flask pyautogui numpy opencv-python pillow mss
 ```
 
-### 2. Install Dependencies
+`mss` is optional, but it captures the screen several times faster than pyautogui.
+On Linux, pyautogui may also need `sudo apt-get install scrot python3-tk python3-dev python3-xlib`.
+On macOS, allow Screen Recording and Accessibility for your terminal.
 
-Ensure Python 3.x is installed. Then install the required packages:
+## Usage
 
 ```bash
-pip install Flask pyautogui numpy opencv-python pillow
+python "remote-access (mouse+keyboard).py"
 ```
 
-> ⚠️ On Linux, `pyautogui` may require additional dependencies:
+The console prints a link like this one:
 
-```bash
-sudo apt-get install scrot python3-tk python3-dev python3-xlib
+```
+  this PC : http://localhost:5000/?token=s3-T2UXhTYpg5aPjXbvg_w
+  LAN     : http://192.168.1.20:5000/?token=s3-T2UXhTYpg5aPjXbvg_w
 ```
 
----
+Open the **LAN** link on the other device. Without the token, the page returns *Access denied*. The token changes on every start, unless you set one with `--token`.
 
-## 🧪 Tools & Usage
+- **Mouse:** move, click, drag, right-click and the scroll wheel all work. Untick **Control** to just watch.
+- **Phone / tablet:** tap to left-click, long-press to right-click, drag one finger to move the cursor, and swipe two fingers to scroll. Untick **Control** to scroll or zoom the page itself.
+- **Phone keyboard:** tap **⌨ Keyboard** to open the on-screen keyboard. Typing, backspace, Enter and autocorrect all reach the PC. Only English (ASCII) characters can be typed; emoji and other scripts are skipped.
+- **Keyboard:** click the screen image once (it gets a green outline), then type. Keys held down are released if you switch away from the page.
+- **Fit to window / Fullscreen:** show the whole screen without scrolling.
+- **Screenshot / recording** (`screen_mirroring.py`): recordings are saved in `./recordings/` and download when you stop recording.
 
-### 1. `remote-access (mouse+keyboard).py`
+### Options (all scripts)
 
-**Full remote control with screen, mouse, and keyboard functionality.**
+| Option | Meaning |
+|--------|---------|
+| `--port 6000` | different port |
+| `--host 127.0.0.1` | this PC only (default `0.0.0.0` = whole LAN) |
+| `--scale 0.5` | send a smaller picture, for slow Wi-Fi (clicks still land correctly) |
+| `--fps 10` / `--quality 50` | lower frame rate / JPEG quality, for less bandwidth |
+| `--token mysecret` | fixed token instead of a random one |
+| `--no-auth` | no token: **anyone on the network gets control** |
+| `--record-dir path` | where recordings go |
 
-* **Port**: `5000`
+## 🔐 Security
 
-* **Usage**:
-
-  ```bash
-  python "remote-access (mouse+keyboard).py"
-  ```
-
-* **Access in browser**: [http://localhost:5000](http://localhost:5000)
-
-* **Access in browser**: [http://\<your-ip>:5000](http://<your-ip>:5000)
-
----
-
-### 2. `remote-mouse_control.py`
-
-**Screen sharing + remote mouse control.**
-
-* **Port**: `5000`
-
-* **Usage**:
-
-  ```bash
-  python remote-mouse_control.py
-  ```
-
-* **Access in browser**: [http://localhost:5000](http://localhost:5000)
-
-* **Access in browser**: [http://\<your-ip>:5000](http://<your-ip>:5000)
-
----
-
-### 3. `screen_mirroring.py`
-
-**Screen sharing with screenshot and video recording features.**
-
-* **Port**: `8000`
-
-* **Features**:
-
-  * Live feed at 15 FPS
-  * Screenshot download
-  * Start/Stop recording (saved as `recording.avi`)
-  * Download recorded video
-
-* **Usage**:
-
-  ```bash
-  python screen_mirroring.py
-  ```
-
-* **Access in browser**: [http://localhost:8000](http://localhost:8000)
-
-* **Access in browser**: [http://\<your-ip>:8000](http://<your-ip>:8000)
-
----
-
-## 🔐 Security Notes
-
-* These tools bind to `0.0.0.0`, making them accessible from other devices on the same network.
-* **No authentication** is implemented by default.
-* For **safe use**, especially on shared or public networks:
-
-  * Use firewalls or VPNs
-  * Add password protection or IP filtering
-  * Avoid exposing these services to the open internet
-
----
-
-## 🛠 Requirements
-
-* Python 3.x
-* Flask
-* pyautogui
-* OpenCV (`cv2`)
-* NumPy
-* Pillow
-
----
+- Treat the token link like a password: anyone who has it can control the PC while the script runs.
+- Traffic is plain HTTP, so someone on the same network could see the screen stream and the token. Use only on networks you trust, and never forward the port to the internet.
+- Stop the script (Ctrl+C) when you're done.
+- The pyautogui fail-safe (moving the mouse into a corner to abort) is turned off, because remote moves into a corner would trigger it. Stop with Ctrl+C instead.
 
 ## ❓ Troubleshooting
 
-* **Mouse/Keyboard not working?**
-
-  * Make sure browser window is in focus.
-  * Some platforms restrict automation permissions — check system settings.
-
-* **Black screen or frame errors?**
-
-  * On macOS/Linux, allow screen recording or screenshot access.
-  * Ensure your system supports screen capture and `pyautogui`.
-
-* **Recording not saving?**
-
-  * Ensure you have write permissions in the current directory.
-  * File is saved as `recording.avi` upon stopping.
-
----
-
-## 📄 License
-
-This project is for **educational and personal use**. You are free to modify and distribute it, but use responsibly and ethically.
-
----
-
-## 👨‍💻 Author
-
-Created with ❤️ by **balanGH**
-
----
-
-### ✅ Key Details:
-
-1. **Getting Started**:
-
-   * Step-by-step guide to **clone the repository** and **install required packages**.
-
-2. **Script Breakdown**:
-
-   * Descriptions and usage instructions for:
-
-     * Full remote control (`remote-access (mouse+keyboard).py`)
-     * Mouse-only control (`remote-mouse_control.py`)
-     * Screen mirroring with recording (`screen_mirroring.py`)
-
-3. **Security Advice**:
-
-   * Highlights the risks of running on `0.0.0.0` and offers best practices.
-
-4. **Troubleshooting**:
-
-   * Covers common issues like screen permission errors or feature inaccessibility.
-    
+- **Black or frozen image:** grant screen capture permission (macOS / Wayland), or the screen may be locked.
+- **Can't reach it from the phone:** check both devices are on the same network, and allow Python through the firewall (Windows asks on first run). If several addresses are printed, use the one in the same range as the phone, usually your Wi-Fi's `192.168.x.x`. VPN (`10.x`) and WSL/Hyper-V (`172.x`) adapters can't be reached from other devices. Run `ipconfig` and check your Wi-Fi adapter's IPv4 address.
+- **Keys don't work:** click the screen image first. Keys pressed elsewhere on the page aren't sent.
+- Only the primary monitor is shared.
