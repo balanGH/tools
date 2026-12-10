@@ -4,6 +4,31 @@ A collection of tools for compressing **images** and **videos** using different 
 
 - **Image Compression** using C++ and `libjpeg`
 - **Video Compression** using Python and FFmpeg (or OpenCV)
+- **Image Resize & Compress** (`image_resize_compress.py`): compress to a target size in KB, resize to exact dimensions, presets
+
+---
+
+## 🖼 `image_resize_compress.py`
+
+Works offline on JPG, PNG, WebP, BMP, TIFF and GIF. Needs `pip install pillow`.
+Run with no arguments for interactive mode.
+
+| Task | Command |
+|------|---------|
+| Compress under 200 KB | `python image_resize_compress.py photo.jpg --max-kb 200` |
+| Exact size, cropped, under 50 KB | `python image_resize_compress.py photo.jpg --size 600x600 --fit cover --max-kb 50` |
+| Size in mm at a set DPI | `python image_resize_compress.py photo.jpg --size 35x45mm --dpi 300` |
+| Between 20 and 50 KB (forms) | `python image_resize_compress.py photo.jpg --size 200x230 --fit cover --min-kb 20 --max-kb 50` |
+| Width only, keep aspect ratio | `python image_resize_compress.py photo.jpg --width 1280` |
+| Convert format | `python image_resize_compress.py photo.png -f webp` |
+| Whole folder | `python image_resize_compress.py ./photos -d ./out --max-kb 300` |
+| Preset | `python image_resize_compress.py sign.png --preset signature` |
+
+**Fit modes** for `--size`: `contain` (fit inside, default), `cover` (fill and crop to the exact size), `pad` (fit inside and pad with `--bg` to the exact size), `stretch` (ignore aspect ratio).
+
+**Presets:** `passport` (35x45 mm @300 dpi), `form-photo` (200x230, 20–50 KB), `signature` (140x60, 10–20 KB), `a4-scan`, `square-dp` (1080x1080), `hd` (1920x1080), `thumbnail` (320x320). Forms differ, so check yours. Any flag you pass overrides the preset value.
+
+How `--max-kb` works: it searches for the highest quality that fits. If even the lowest quality is too big, it shrinks the dimensions. With an exact `--size` (cover, pad or stretch) it keeps the dimensions and warns you instead, unless you add `--allow-shrink`. If a file is already small enough, it keeps the original rather than re-encoding it larger. EXIF metadata (including GPS) is stripped. The photo's rotation is applied first.
 
 ---
 
